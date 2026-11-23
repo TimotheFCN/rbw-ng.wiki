@@ -3,23 +3,68 @@ vault as SSH key items. The private keys never leave the agent.
 
 ## Setup
 
-The SSH agent runs while `rbw-agent` runs. Start it by unlocking, then point
-your SSH client at its socket:
+On macOS and on Linux with systemd, one command makes `rbw-agent` the SSH
+agent of every program you run, terminals and graphical apps alike:
+
+```sh
+rbw ssh-agent install
+```
+
+Then log out and back in. Programs started before then keep the
+`SSH_AUTH_SOCK` they have.
+
+The service manager (launchd or systemd) now holds the agent's sockets and
+starts `rbw-agent` when a program connects to one of them, so nothing runs
+until it is needed. `rbw` uses the same agent. `rbw stop-agent` stops it
+until the next connection, which starts it again, with the newly installed
+version after an upgrade.
+
+* **macOS**: a launchd job, `io.github.timothefcn.rbw-ng.rbw-agent`, in
+  `~/Library/LaunchAgents`. launchd creates the SSH socket and points
+  `SSH_AUTH_SOCK` at it for the whole login session, the way Apple's own
+  `ssh-agent` does. Only one job can do that, so Apple's agent is disabled
+  while rbw's is installed. The agent's output goes to `agent.out` and
+  `agent.err` in `~/Library/Application Support/rbw`.
+* **Linux**: the systemd user units `rbw-agent.socket`,
+  `rbw-agent-ssh.socket` and `rbw-agent.service`, in
+  `~/.config/systemd/user`, and `~/.config/environment.d/90-rbw-agent.conf`,
+  which sets `SSH_AUTH_SOCK` for graphical sessions. Logins that don't read
+  `environment.d`, such as SSH and the console, need this in the shell
+  profile:
+
+  ```sh
+  export SSH_AUTH_SOCK="$(rbw ssh-agent socket)"
+  ```
+
+  The agent's output goes to the journal: `journalctl --user -u rbw-agent`.
+
+`rbw ssh-agent status` shows whether the service is installed, whether the
+agent runs, and whether `SSH_AUTH_SOCK` in your shell reaches it. If another
+agent, such as GNOME Keyring's, sets `SSH_AUTH_SOCK` at login, turn it off
+there.
+
+The service runs the `rbw-agent` found in `PATH` when you install it, with that
+`PATH`, so that it finds `pinentry` the way it does when `rbw` starts it. Run
+`rbw ssh-agent install` again after changing either. An SSH request that
+finds the vault locked asks for the master password through `pinentry`, with
+no terminal to show it in, so use a graphical pinentry such as `pinentry-mac`.
+
+`rbw ssh-agent uninstall` removes the service, and on macOS enables Apple's
+agent again. Log out and back in afterwards.
+
+With a profile (`RBW_PROFILE`), the service and its files carry the profile
+name. Only one profile at a time can be the session's SSH agent.
+
+### Without a service
+
+Elsewhere, or if you'd rather not install a service, the SSH agent runs while
+`rbw-agent` runs. Start it by unlocking, then point your SSH client at its
+socket:
 
 ```sh
 rbw unlock
-export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/rbw/ssh-agent-socket"
+export SSH_AUTH_SOCK="$(rbw ssh-agent socket)"
 ssh-add -l   # lists the keys in your vault
-```
-
-With a profile, the socket is at
-`$XDG_RUNTIME_DIR/rbw-<profile>/ssh-agent-socket`.
-
-macOS has no `XDG_RUNTIME_DIR`, so the socket is in the per-user temporary
-directory instead:
-
-```sh
-export SSH_AUTH_SOCK="${TMPDIR%/}/rbw-$(id -u)/ssh-agent-socket"
 ```
 
 Put the `export` line in your shell's startup file. When the vault is locked,
