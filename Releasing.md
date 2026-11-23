@@ -27,8 +27,10 @@ version in `Cargo.toml`. Then it:
 * publishes the crate to crates.io;
 * pushes the updated formula to
   [TimotheFCN/homebrew-tap](https://github.com/TimotheFCN/homebrew-tap);
-* pushes the updated `PKGBUILD` to the
-  [`rbw-ng-bin`](https://aur.archlinux.org/packages/rbw-ng-bin) AUR package.
+* pushes the updated `PKGBUILD` to the `rbw-ng-bin` AUR package. The package
+  doesn't exist yet: AUR registration was closed when this was set up, so the
+  `AUR_SSH_PRIVATE_KEY` secret isn't set and this step is skipped. The first
+  push after the secret is added creates the package.
 
 Edit the release notes on GitHub afterwards if you want a summary above the
 changelog.

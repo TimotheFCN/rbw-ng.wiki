@@ -13,15 +13,9 @@ if you have it.
 
 ## Arch Linux
 
-The [`rbw-ng-bin`](https://aur.archlinux.org/packages/rbw-ng-bin) AUR package
-installs the prebuilt binaries for x86_64 and aarch64:
-
-```sh
-yay -S rbw-ng-bin
-```
-
-It provides `rbw`, so packages that depend on `rbw`, such as `rofi-rbw`, accept
-it.
+There is no AUR package yet. Until there is, use the Linux archive from the
+[releases page](#prebuilt-archives), which runs on any distribution, or
+[Cargo](#cargo).
 
 ## Debian and Ubuntu
 
