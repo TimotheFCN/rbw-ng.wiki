@@ -26,8 +26,11 @@ it again, with the newly installed version after an upgrade.
       IdentityAgent "~/Library/Application Support/rbw/ssh-agent-socket"
   ```
 
-  SSH uses the first `IdentityAgent` that matches a host, so a `Host` entry
-  above that one can keep Apple's agent with `IdentityAgent SSH_AUTH_SOCK`,
+  `rbw ssh-agent install` prints a command that adds these lines, or tells
+  you which line to replace if `~/.ssh/config` already sets an agent for
+  every host. SSH uses the first `IdentityAgent` that matches a host, so a
+  `Host` entry above that one can keep Apple's agent with
+  `IdentityAgent SSH_AUTH_SOCK`,
   or put the line only in the `Host` entries that need the vault's keys.
   `git`, `scp`, `rsync` and graphical apps that run `ssh` all read this
   file. Tools that only read `SSH_AUTH_SOCK`, such as `ssh-add` and git's
@@ -55,8 +58,8 @@ it again, with the newly installed version after an upgrade.
   agent's output goes to the journal: `journalctl --user -u rbw-agent`.
 
 `rbw ssh-agent status` shows whether the service is installed, whether the
-agent runs, whether `~/.ssh/config` points to its socket, and whether
-`SSH_AUTH_SOCK` in your shell reaches it. On Linux, if another agent, such as
+agent runs, which agent SSH uses for hosts without settings of their own (as
+`ssh -G` reports it), and whether `SSH_AUTH_SOCK` in your shell reaches it. On Linux, if another agent, such as
 GNOME Keyring's, sets `SSH_AUTH_SOCK` at login, turn it off there.
 
 The service runs the `rbw-agent` found in `PATH` when you install it, with that
