@@ -3,8 +3,8 @@ vault as SSH key items. The private keys never leave the agent.
 
 ## Setup
 
-On macOS and on Linux with systemd, one command makes `rbw-agent` the SSH
-agent of every program you run, terminals and graphical apps alike:
+On macOS and on Linux with systemd, one command runs `rbw-agent` as a login
+service, so that it serves SSH for terminals and graphical apps alike:
 
 ```sh
 rbw ssh-agent install
@@ -16,14 +16,28 @@ same agent. `rbw stop-agent` stops it until the next connection, which starts
 it again, with the newly installed version after an upgrade.
 
 * **macOS**: a launchd job, `io.github.timothefcn.rbw-ng.rbw-agent`, in
-  `~/Library/LaunchAgents`. launchd creates the SSH socket and points
-  `SSH_AUTH_SOCK` at it for the whole login session, the way Apple's own
-  `ssh-agent` does. Apple's job does the same and macOS keeps it enabled, so
-  a program may get either socket. The job therefore starts `rbw-agent` at
-  login, and the agent makes Apple's socket path lead to its own socket, so
-  every program reaches `rbw-agent`, including those already running when
-  you install the service. Apple's agent itself is left alone. The agent's
-  output goes to `agent.out` and `agent.err` in
+  `~/Library/LaunchAgents`. launchd holds the SSH socket at
+  `~/Library/Application Support/rbw/ssh-agent-socket`. Apple's own
+  `ssh-agent` keeps `SSH_AUTH_SOCK`, so both agents stay usable, and you
+  choose which hosts use the vault's keys in `~/.ssh/config`:
+
+  ```
+  Host *
+      IdentityAgent "~/Library/Application Support/rbw/ssh-agent-socket"
+  ```
+
+  SSH uses the first `IdentityAgent` that matches a host, so a `Host` entry
+  above that one can keep Apple's agent with `IdentityAgent SSH_AUTH_SOCK`,
+  or put the line only in the `Host` entries that need the vault's keys.
+  `git`, `scp`, `rsync` and graphical apps that run `ssh` all read this
+  file. Tools that only read `SSH_AUTH_SOCK`, such as `ssh-add` and git's
+  SSH commit signing, use `rbw-agent` from a shell with this in its profile:
+
+  ```sh
+  export SSH_AUTH_SOCK="$(rbw ssh-agent socket)"
+  ```
+
+  The agent's output goes to `agent.out` and `agent.err` in
   `~/Library/Application Support/rbw`.
 * **Linux**: the systemd user units `rbw-agent.socket`,
   `rbw-agent-ssh.socket` and `rbw-agent.service`, in
@@ -41,9 +55,9 @@ it again, with the newly installed version after an upgrade.
   agent's output goes to the journal: `journalctl --user -u rbw-agent`.
 
 `rbw ssh-agent status` shows whether the service is installed, whether the
-agent runs, and whether `SSH_AUTH_SOCK` in your shell reaches it. If another
-agent, such as GNOME Keyring's, sets `SSH_AUTH_SOCK` at login, turn it off
-there.
+agent runs, whether `~/.ssh/config` points to its socket, and whether
+`SSH_AUTH_SOCK` in your shell reaches it. On Linux, if another agent, such as
+GNOME Keyring's, sets `SSH_AUTH_SOCK` at login, turn it off there.
 
 The service runs the `rbw-agent` found in `PATH` when you install it, with that
 `PATH`, so that it finds `pinentry` the way it does when `rbw` starts it. Run
@@ -51,11 +65,12 @@ The service runs the `rbw-agent` found in `PATH` when you install it, with that
 finds the vault locked asks for the master password through `pinentry`, with
 no terminal to show it in, so use a graphical pinentry such as `pinentry-mac`.
 
-`rbw ssh-agent uninstall` removes the service. Log out and back in
-afterwards; on macOS, Apple's socket path leads nowhere until then.
+`rbw ssh-agent uninstall` removes the service. On Linux, log out and back in
+afterwards; on macOS, remove the `IdentityAgent` line.
 
 With a profile (`RBW_PROFILE`), the service and its files carry the profile
-name. Only one profile at a time can be the session's SSH agent.
+name. On Linux only one profile at a time can be the session's SSH agent; on
+macOS each profile's service has a socket of its own.
 
 ### Without a service
 
