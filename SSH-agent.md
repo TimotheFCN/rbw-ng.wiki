@@ -10,21 +10,21 @@ agent of every program you run, terminals and graphical apps alike:
 rbw ssh-agent install
 ```
 
-Then log out and back in. Programs started before then keep the
-`SSH_AUTH_SOCK` they have.
-
 The service manager (launchd or systemd) now holds the agent's sockets and
-starts `rbw-agent` when a program connects to one of them, so nothing runs
-until it is needed. `rbw` uses the same agent. `rbw stop-agent` stops it
-until the next connection, which starts it again, with the newly installed
-version after an upgrade.
+starts `rbw-agent` when a program connects to one of them. `rbw` uses the
+same agent. `rbw stop-agent` stops it until the next connection, which starts
+it again, with the newly installed version after an upgrade.
 
 * **macOS**: a launchd job, `io.github.timothefcn.rbw-ng.rbw-agent`, in
   `~/Library/LaunchAgents`. launchd creates the SSH socket and points
   `SSH_AUTH_SOCK` at it for the whole login session, the way Apple's own
-  `ssh-agent` does. Only one job can do that, so Apple's agent is disabled
-  while rbw's is installed. The agent's output goes to `agent.out` and
-  `agent.err` in `~/Library/Application Support/rbw`.
+  `ssh-agent` does. Apple's job does the same and macOS keeps it enabled, so
+  a program may get either socket. The job therefore starts `rbw-agent` at
+  login, and the agent makes Apple's socket path lead to its own socket, so
+  every program reaches `rbw-agent`, including those already running when
+  you install the service. Apple's agent itself is left alone. The agent's
+  output goes to `agent.out` and `agent.err` in
+  `~/Library/Application Support/rbw`.
 * **Linux**: the systemd user units `rbw-agent.socket`,
   `rbw-agent-ssh.socket` and `rbw-agent.service`, in
   `~/.config/systemd/user`, and `~/.config/environment.d/90-rbw-agent.conf`,
@@ -36,7 +36,9 @@ version after an upgrade.
   export SSH_AUTH_SOCK="$(rbw ssh-agent socket)"
   ```
 
-  The agent's output goes to the journal: `journalctl --user -u rbw-agent`.
+  Log out and back in after installing: programs started before then keep
+  the `SSH_AUTH_SOCK` they have. Nothing runs until a program connects. The
+  agent's output goes to the journal: `journalctl --user -u rbw-agent`.
 
 `rbw ssh-agent status` shows whether the service is installed, whether the
 agent runs, and whether `SSH_AUTH_SOCK` in your shell reaches it. If another
@@ -49,8 +51,8 @@ The service runs the `rbw-agent` found in `PATH` when you install it, with that
 finds the vault locked asks for the master password through `pinentry`, with
 no terminal to show it in, so use a graphical pinentry such as `pinentry-mac`.
 
-`rbw ssh-agent uninstall` removes the service, and on macOS enables Apple's
-agent again. Log out and back in afterwards.
+`rbw ssh-agent uninstall` removes the service. Log out and back in
+afterwards; on macOS, Apple's socket path leads nowhere until then.
 
 With a profile (`RBW_PROFILE`), the service and its files carry the profile
 name. Only one profile at a time can be the session's SSH agent.
