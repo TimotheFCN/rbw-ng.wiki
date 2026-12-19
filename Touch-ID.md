@@ -12,6 +12,11 @@ the next unlock can use Touch ID. `rbw purge`, a logout notification from the
 server, or a change to the account's protected vault key also ends the Touch ID
 session.
 
+`rbw unlock --touch-id` unlocks with Touch ID only, and fails instead of
+asking for the master password when Touch ID can't unlock the vault, or when
+you cancel it. `rbw status --json` says in `touchId` whether it can unlock
+now.
+
 ## How it works
 
 On the first unlock, the agent generates a private key in the Secure Enclave.
