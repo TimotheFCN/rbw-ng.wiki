@@ -9,7 +9,8 @@ brew install timothefcn/tap/rbw-ng
 
 The formula installs the prebuilt binaries from the GitHub release. It
 conflicts with Homebrew's own `rbw` formula, so run `brew uninstall rbw` first
-if you have it.
+if you have it. On macOS these binaries support [security
+keys](#security-keys); on Linux they don't.
 
 ## Arch Linux
 
@@ -47,6 +48,8 @@ cargo binstall rbw-ng
 If you installed `rbw` with Cargo before, remove it with `cargo uninstall rbw`
 first. Cargo refuses to install binaries that another crate owns.
 
+To log in with a [security key](#security-keys), add `--features fido2`.
+
 ## Prebuilt archives
 
 The [releases page](https://github.com/TimotheFCN/rbw-ng/releases) has a
@@ -54,7 +57,7 @@ The [releases page](https://github.com/TimotheFCN/rbw-ng/releases) has a
 
 * `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`, statically
   linked, for any Linux distribution.
-* `x86_64-apple-darwin` and `aarch64-apple-darwin` for macOS.
+* `x86_64-apple-darwin` and `aarch64-apple-darwin` for macOS 12 or later.
 
 Each archive holds `rbw`, `rbw-agent`, the completions in `completion/`, the
 README, the changelog and the license. Each file has a `.sha256` file next to
@@ -75,8 +78,25 @@ and its dependencies:
 cargo install --locked --path . --no-default-features
 ```
 
-Completions come from `rbw gen-completions bash`, `zsh`, `fish`, `elvish`,
-`nushell` or `fig`.
+Completions come from `rbw gen-completions bash`, `zsh`, `fish`,
+`powershell`, `elvish`, `nushell` or `fig`.
+
+## Security keys
+
+Logging in with a security key (FIDO2, or U2F for older keys) as the second
+step needs the `fido2` feature. The macOS archives, and so Homebrew on macOS,
+have it. The Linux archives, the `.deb` packages and Homebrew on Linux don't:
+they are linked statically, and the feature needs the system's libudev. On
+Linux, build it with Cargo, with `pkg-config` and libudev's headers
+(`libudev-dev` on Debian and Ubuntu) installed:
+
+```sh
+cargo install --locked rbw-ng --features fido2
+```
+
+From a checkout, that is `cargo install --locked --path . --features fido2`.
+See [[Servers and login|Servers-and-login#security-keys]] for how the login
+goes.
 
 ## Pinentry
 
