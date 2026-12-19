@@ -5,23 +5,28 @@ database as `rbw`, so switching needs no setup.
 
 `rbw` keeps your vault unlocked in a background agent, the way `ssh-agent`
 holds SSH keys. The first command that needs the vault asks for your master
-password through pinentry. Later ones reuse the agent until it locks after
-`lock_timeout` seconds of inactivity.
+password through pinentry, or can wait for an approval from another
+Bitwarden device instead. Later ones reuse the agent until it locks after `lock_timeout`
+seconds of inactivity.
 
 ## Pages
 
-* [[Installation]]: packages, prebuilt archives, building from source, and
-  switching from `rbw`.
-* [[Usage]]: reading entries, searching, TOTP codes, generating passwords.
-* [[Adding and editing entries|Adding-and-editing-entries]]
+* [[Installation]]: packages, prebuilt archives, building from source,
+  security key support, upgrading, and switching from `rbw`.
+* [[Usage]]: unlocking, also from another device, reading entries,
+  searching, organizations and collections, TOTP codes, generating
+  passwords.
+* [[Adding and editing entries|Adding-and-editing-entries]], also in an
+  organization's collections.
 * [[Configuration]]: every option, the config file and profiles.
 * [[Servers and login|Servers-and-login]]: bitwarden.com, self-hosted
-  servers, SSO, two-factor authentication, client certificates and extra HTTP
-  headers.
-* [[SSH agent|SSH-agent]]: serving SSH keys from the vault and approving
-  signatures.
+  servers, SSO, two-factor authentication with security keys, Bitwarden's
+  newer account encryption, client certificates and extra HTTP headers.
+* [[SSH agent|SSH-agent]]: serving SSH keys from the vault, approving
+  signatures, and unlocking for SSH from another device.
 * [[Touch ID|Touch-ID]]: unlocking with Touch ID on macOS.
-* [[Integrations]]: the helper scripts in the repository and related projects.
+* [[Integrations]]: the helper scripts in the repository, driving `rbw`
+  from other programs, and related projects.
 * [[Releasing]]: how a release is cut, for maintainers.
 
 Bugs and feature requests go to the [issue
