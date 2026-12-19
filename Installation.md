@@ -112,6 +112,17 @@ brew install pinentry-mac
 rbw config set pinentry pinentry-mac
 ```
 
+## Upgrading to 1.21
+
+rbw-ng 1.21 keeps the agent's MAC of the whole local copy of the vault,
+which earlier versions didn't write. The first agent after the upgrade syncs
+before it decrypts anything, so it has to reach the server once: offline,
+commands that read the vault fail until a sync succeeds.
+
+With an account that uses Bitwarden's newer encryption, update every copy of
+`rbw` that reads it, since 1.20 and earlier can't read the entries that 1.21
+saves (see [[Servers and login|Servers-and-login#bitwardens-newer-account-encryption]]).
+
 ## Switching from rbw
 
 Uninstall `rbw` with the package manager that installed it, install `rbw-ng`,
