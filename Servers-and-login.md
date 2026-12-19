@@ -13,6 +13,14 @@ key](https://bitwarden.com/help/personal-api-key/), the `client_id` and
 `client_secret` from the web vault's security settings. Registration only has
 to happen once per device and profile.
 
+For an account on Bitwarden's EU servers, set `base_url` to their API
+server. `rbw` finds the identity, notifications and web vault addresses from
+it:
+
+```sh
+rbw config set base_url https://api.bitwarden.eu
+```
+
 ## Self-hosted servers and Vaultwarden
 
 Point `base_url` at the server:
@@ -34,8 +42,8 @@ rbw config set sso_id my-org
 ```
 
 `rbw login` then opens the organization's SSO page in your browser and waits
-for it to redirect back to a local port. With a self-hosted server, set
-`ui_url` to its web vault address too.
+for it to redirect back to a local port. With a self-hosted server whose web
+vault isn't at `base_url`, set `ui_url` to the web vault's address too.
 
 ## Two-factor authentication
 
@@ -44,13 +52,68 @@ for it to redirect back to a local port. With a self-hosted server, set
 * Authenticator app (TOTP)
 * Email
 * [Yubico OTP](https://support.yubico.com/hc/en-us/articles/360013712639-Testing-Yubico-OTP)
+* Security keys over USB (FIDO2, or U2F for older keys), in builds with the
+  `fido2` feature, see [below](#security-keys)
 
-WebAuthn, passkeys and Duo aren't supported. If your account uses only those,
-add one of the supported factors to it. Bitwarden then lets you pick it in
-`rbw`, and you can keep using your preferred one in other clients.
+Duo isn't supported, and neither are WebAuthn authenticators other than a USB
+security key, such as a passkey on a phone. If your account uses only those,
+add one of the supported factors to it. `rbw` then uses that one, and you can
+keep using your preferred one in other clients.
+
+When the account has several, `rbw` asks for the first it has of an
+authenticator app code, a YubiKey OTP, a security key and an emailed code.
+
+For an emailed code, `rbw` has the server send it, then asks for it through
+pinentry. The prompt stays open for at least ten minutes, so that the mail
+has time to arrive.
 
 The first login from a new device can also ask for a verification code that
 Bitwarden sends by email. `rbw` asks for it through pinentry.
+
+### Security keys
+
+Security keys need an `rbw` built with the `fido2` feature: the macOS
+archives and Homebrew on macOS have it, and on Linux you build it yourself
+(see [[Installation|Installation#security-keys]]). Without it, an account
+whose only second factor is a security key can't log in with `rbw`.
+
+When a login gets to the security key, `rbw` prints "Touch your security
+key." Touch it, and if the key asks for its PIN, `rbw` asks for it through
+pinentry. If no key is touched in time, or you decline on the key, and the
+account has email as a second factor too, the login goes on with an emailed
+code instead.
+
+A program that logs in without a terminal asks for the security key with
+`rbw login --method 7`, with the key's PIN, if any, in `RBW_CODE`. See
+[Security keys](https://github.com/TimotheFCN/rbw-ng/blob/main/docs/scripting.md#security-keys)
+in docs/scripting.md for the steps and the error codes.
+
+The key signs only for the web vault's own address, `ui_url`, whatever the
+server asks, the way a browser only lets a page use a key for its own site.
+If your web vault isn't at `base_url`, set `ui_url` to the address you open
+it at.
+
+On Linux, `rbw-agent` opens the key through `/dev/hidraw*`. systemd 244 and
+later let the person logged in at the computer open security keys. On other
+systems, install the udev rules of libfido2.
+
+## Bitwarden's newer account encryption
+
+Accounts created on Bitwarden since November 2026, and older ones that an
+official client has moved over, use Bitwarden's newer ("V2") account
+encryption. They work like any other account in `rbw`, with every way of
+logging in and unlocking. `rbw` doesn't show bank accounts, passports and
+driver's licences, which Bitwarden added at the same time, nor other entry
+types it doesn't know.
+
+* Personal entries that `rbw` creates or edits in such an account are saved
+  in the newer format, as the official clients do, and rbw-ng 1.20 and
+  earlier can't read them. Update every copy of `rbw` that reads the account.
+* Unlocking checks the signatures over the account's keys, and fails with a
+  message that the keys may have been tampered with on the server if they
+  don't hold, or if they are older than the keys the account had before on
+  this computer. An account that was deleted and made again under the same
+  address fails this check too: run `rbw purge`, then log in again.
 
 ## Client certificates
 
