@@ -54,14 +54,74 @@ rbw edit github --field username
 printf 'new-secret' | rbw edit github --field password
 ```
 
+`rbw get <name> --list-editable-fields` lists the fields `--field` accepts
+for an entry: the built-in ones for its type and its custom fields, without
+linked fields, custom fields named like a built-in one, or names that two
+custom fields share. For an entry that asks for the master password again,
+the custom fields are listed only once the entry has been opened, so that
+shell completion doesn't ask for the password.
+
+`rbw edit` refuses empty piped input instead of clearing the password and
+notes, as a closed stdin would. A single newline still means an empty
+password.
+
 Changing a password moves the old one to the password history (`rbw
 history`). Before saving an edit, `rbw` fetches the entry from the server and
 keeps what it doesn't manage itself, such as the favorite and master password
 reprompt settings, passkeys and URI checksums. `rbw edit` syncs before opening
 the editor, so it starts from the entry's current version.
 
+An entry in a collection that the account can only read can't be edited or
+removed: `rbw edit` and `rbw remove` say so before the editor opens.
+
+### Changes made elsewhere
+
+If another client saves a change to the entry while your editor is open,
+`rbw edit` doesn't overwrite it. The server refuses the edit, and the editor
+opens again with the text that wasn't saved (for `--field`, the field value)
+and a line to delete: nothing is written unless you remove that line. If
+the entry changes once more, nothing is saved. With piped input, the edit
+fails instead, since the input can't be read again.
+
+## Organizations and collections
+
+`rbw add` and `rbw generate` create an entry in an organization with `--org`
+and one `--collection` or more, each a name or an id:
+
+```sh
+rbw add vpn alice --org Acme --collection Infrastructure
+rbw generate 24 db-admin --org Acme --collection Infrastructure --collection Ops
+```
+
+The entry is encrypted with the organization's key. It must go in one
+collection at least, and `rbw` refuses a collection that the account can
+only read, as well as a name that more than one organization, or more than
+one collection of the organization, has; their ids tell them apart (see
+`rbw organization list` and `rbw collection list`). An organization or
+collection made since the last sync is known after `rbw sync`.
+
+`rbw edit --set-collection` changes the collections of an entry in an
+organization, and nothing else. Give it once for each collection the entry
+is to be in:
+
+```sh
+rbw edit vpn --set-collection Infrastructure --set-collection Ops
+```
+
+The entry only goes in or leaves collections that the account can write in,
+and stays in its read-only ones. If the entry's collections changed
+elsewhere since the last sync, the change fails with a conflict: run
+`rbw sync` and try again. `rbw item collections ID COLLECTION_ID...` does
+the same by ids, for programs (see
+[docs/scripting.md](https://github.com/TimotheFCN/rbw-ng/blob/main/docs/scripting.md#entries)).
+
+Moving an entry into or out of an organization isn't supported yet.
+
 ## Removing entries
 
 ```sh
 rbw remove github
 ```
+
+`rbw remove` deletes the entry for good, while `rbw item delete ID` moves it
+to the trash. See [[Usage|Usage#removing-entries]].
