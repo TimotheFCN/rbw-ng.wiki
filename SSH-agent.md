@@ -100,17 +100,35 @@ without you noticing:
 rbw config set ssh_confirm true
 ```
 
-The prompt names the key, after its entry in the vault, and the program asking
-for it, for example "Allow ssh (pid 4242), started by git to sign with the SSH
-key "github"?". The program name comes from the process itself, which can call
-itself anything, so take it as a hint rather than proof.
+The prompt says what the signature is for and which programs ask for it.
+When git signs a commit on Linux, for example:
+
+```
+Allow these programs to sign for "git" with the SSH key "github"?
+  ssh-keygen (pid 4242)
+     └─ git (pid 4200)
+(inside bash)
+```
+
+For a login, it says the user and the server's host key instead: `log in as
+"git" with the SSH key "github" to the server whose host key is ...`. The key
+is named after its entry in the vault. The first program is the one that
+connected to the agent, and each line below names the program that started
+the one above, up to the shell or terminal it runs in. A program is named by
+what it was run as, plus the kernel's name for it when that differs, such as
+`pi (node, pid 4300)`, so that a tool that runs on node or Python is named
+after its script. These names come from the processes themselves, which can
+call themselves anything, so take them as a hint rather than proof. They
+can't add or hide lines of the prompt, though.
 
 On macOS, Touch ID, a paired Apple Watch or the login password approves the
-signature, so this also works with the lid closed. Elsewhere, the configured
-`pinentry` shows an Allow/Deny dialog on the display of the last `rbw`
-command. It needs a graphical pinentry. The dialog is never shown in a
-terminal, where an Enter typed for the shell could approve it, so with a
-terminal-only pinentry such as `pinentry-curses` every signature is refused.
+signature, so this also works with the lid closed. The dialog lists at most
+five programs. Elsewhere, the configured `pinentry` shows an Allow/Deny
+dialog on the display of the last `rbw` command, and the dialog goes away
+when the program that asked hangs up. It needs a graphical pinentry. The
+dialog is never shown in a terminal, where an Enter typed for the shell could
+approve it, so with a terminal-only pinentry such as `pinentry-curses` every
+signature is refused.
 The dialog is dismissed after `pinentry_timeout` seconds, or 120 seconds when
 that is `0`, so one unanswered request can't hold up the ones after it.
 
@@ -119,3 +137,97 @@ pinentry that can't be shown refuse the signature, and the SSH client reports
 that the agent refused. Requests that arrive while a prompt is open wait for
 it, one prompt at a time. With a locked database, the first signature asks
 twice: once to unlock the database and once to approve the signature.
+
+### Remembering approvals
+
+By default, every signature asks. `ssh_confirm_ttl` lets an approval stand
+for that many seconds, or until the vault locks, so that a program that
+signs over and over, such as a rebase of signed commits or a tool that
+pushes, is asked once:
+
+```sh
+rbw config set ssh_confirm_ttl 600
+```
+
+The prompt then asks to allow the programs "and any they start", and says
+for how long. An approval holds only for:
+
+* the same key;
+* the same target. For a login, that is the user and the server's host key,
+  on a connection that OpenSSH's `ssh` (8.9 or later) made and bound to that
+  server. For `ssh-keygen -Y sign`, which is how git signs, it is the
+  namespace, such as `git`;
+* the programs the prompt listed, and any they start. The list stops below
+  the nearest interactive shell, or below a terminal multiplexer, display
+  server or compositor: a command run from one terminal is asked again in
+  another, while a script or a tool that runs `git` through `bash -c` is
+  asked once. It never includes another user's process. On macOS, where the
+  prompt lists at most five programs, a longer chain is covered only as far
+  as it is listed.
+
+An agent forwarded with OpenSSH (`ssh -A`), and anything else the agent
+can't tie to a target, is asked every time. A relay of the agent's socket,
+such as socat, `ssh -R` onto it or a container's socket service, isn't known
+to be forwarded: a login through one is kept only when the relay itself is
+`ssh`. If the program that connected has exited by the time a signature
+needs it, or its pid has gone to another program, the request counts as
+coming from an unknown program and is never covered.
+
+Changing `ssh_confirm_ttl` applies to a running agent without locking the
+vault, and drops the approvals given so far.
+
+## Unlocking with another device
+
+An SSH request that finds the vault locked asks for the master password
+through pinentry. With this setting, it waits for an approval from another
+Bitwarden device instead, as `rbw unlock --device` does (see
+[[Usage|Usage#unlocking-with-another-device]]), which also works on a
+headless machine:
+
+```sh
+rbw config set ssh_unlock_with_device true
+```
+
+Listing keys or signing on a locked vault then starts a device approval
+request, or waits for the one in flight, and goes on once it is approved. SSH
+requests and `rbw unlock --device` that wait at once share one request, and
+unlocking with the master password meanwhile lets them go on. On Linux, the
+agent writes the fingerprint, and the programs that asked, to the terminal of
+the program that connected, if it has one. The agent's log has them too.
+Compare the fingerprint with the one on your other device before you
+approve, and deny a request whose fingerprint you can't see.
+
+A tool that runs git without a terminal can show the fingerprint to the
+person approving:
+
+```sh
+rbw ssh-agent approval          # the fingerprint
+rbw ssh-agent approval --json   # the fingerprint and the programs that asked
+```
+
+It waits up to a minute for an SSH request that waits for an approval, and
+fails with the error code `ssh_approval_not_pending` when there is none. It
+starts neither the agent nor a request. See [SSH agent and Git
+signing](https://github.com/TimotheFCN/rbw-ng/blob/main/docs/scripting.md#ssh-agent-and-git-signing)
+in docs/scripting.md for its output.
+
+* A connection that OpenSSH forwarded (`ssh -A`) never starts a device
+  approval, since a host you log in to could otherwise send approval
+  requests to your phone. It gets the usual unlock prompt instead.
+* A relay of the agent's socket (socat, `ssh -R` onto it, a container's
+  socket service) looks like a local connection, so whoever can reach a
+  relayed socket can start a request. Only turn this on for an
+  agent socket you trust.
+* After a denial or a timeout, SSH requests start no new approval for a
+  minute and fail at once, so that a program that retries doesn't send your
+  device one request after another. The same holds for 30 seconds after a
+  request that showed its fingerprint stopped waiting.
+* `sshd` closes a connection that hasn't logged in after its
+  `LoginGraceTime`, two minutes by default. A login that waits longer for
+  the approval fails even once the vault unlocks: run it again, or unlock
+  first with `rbw unlock --device`.
+* `ssh_confirm` still asks before each signature once the vault is
+  unlocked.
+
+`rbw config unset ssh_unlock_with_device` goes back to the master password
+prompt.
