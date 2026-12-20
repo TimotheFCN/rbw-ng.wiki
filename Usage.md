@@ -82,10 +82,22 @@ entries with that website. `--folder` limits the lookup to one folder,
 the name.
 
 A name finds the entry with exactly that name, and otherwise the one whose
-name contains it. When several entries match, `rbw` lists them and does
-nothing: add the username or `--folder`, or give the entry's id. It never
-picks an entry with a longer name while the entries with the exact name are
-ambiguous. Archived entries are found by their id only.
+name contains it. When several entries match, `rbw` takes the one without a
+username, or the one in no folder, if you gave neither; otherwise it lists
+them and does nothing: add the username or `--folder`, or give the entry's
+id. It never picks an entry with a longer name while the entries with the
+exact name are ambiguous. Archived entries are found by their id only.
+
+Entries shared through an organization are never picked that way, since
+another member who can write to a collection you read chooses their names
+and usernames, and a shared entry is in no folder until you file it. When
+one of them is among several matches, or is the only entry with the exact
+name while one of your own matches what you typed in part, `rbw` lists them
+all, each with its id and its organization (or `personal`), and does
+nothing: type the whole name, add the username, `--folder`, `--org` or
+`--collection`, or give the id. Before 1.22.1, `rbw get GitHub` could print
+the password of a shared `GitHub` entry without a username instead of yours,
+and `rbw edit GitHub` save your new password in it.
 
 When a value that the command prints can't be decrypted, the command fails
 instead of printing an empty line.
