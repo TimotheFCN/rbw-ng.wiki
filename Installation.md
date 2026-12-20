@@ -112,6 +112,25 @@ brew install pinentry-mac
 rbw config set pinentry pinentry-mac
 ```
 
+## Upgrading to 1.22
+
+Scripts may notice these changes:
+
+* `rbw list`, `rbw search` and lookups by name or address leave archived
+  entries out. `--archived` lists them, and an archived entry is still read
+  by its id.
+* `rbw get` and `rbw code` fail when the value they were asked for can't be
+  decrypted. They used to print nothing, or an empty line, and exit with
+  status 0.
+* A lookup by name fails as ambiguous when several entries have exactly that
+  name and the username or folder doesn't tell them apart. It used to go on
+  to entries whose name only contains it.
+* `rbw edit` saves nothing when the text comes back unchanged, and keeps the
+  lines of the notes that start with `#`. Only the help text that `rbw`
+  itself adds to the editor is removed.
+* `rbw status` adds a line on stderr when the last sync failed. Its stdout
+  is unchanged.
+
 ## Upgrading to 1.21
 
 rbw-ng 1.21 keeps the agent's MAC of the whole local copy of the vault,

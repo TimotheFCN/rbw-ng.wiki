@@ -45,6 +45,12 @@ rbw config set sso_id my-org
 for it to redirect back to a local port. With a self-hosted server whose web
 vault isn't at `base_url`, set `ui_url` to the web vault's address too.
 
+`rbw login` also prints the address of the SSO page. Open it by hand when no
+browser opens, or when one opens on another computer, as under WSL. The
+browser has to reach `http://localhost:PORT` on the computer `rbw` runs on,
+a port from 8065 to 8069: over SSH, forward it with `ssh -L`. The login gives
+up after 10 minutes, or when you press Ctrl-C.
+
 ## Two-factor authentication
 
 `rbw` supports these second factors:
@@ -114,6 +120,25 @@ types it doesn't know.
   don't hold, or if they are older than the keys the account had before on
   this computer. An account that was deleted and made again under the same
   address fails this check too: run `rbw purge`, then log in again.
+
+## Proxies
+
+`rbw` sends its requests through the HTTP proxy that `HTTPS_PROXY` (for an
+`https` server), `HTTP_PROXY` (for an `http` server) or `ALL_PROXY` names,
+except to the hosts that `NO_PROXY` lists. A SOCKS proxy (`socks5://`) isn't
+supported, and makes every request fail.
+
+The agent keeps the variables it started with. After changing them, run
+`rbw stop-agent`, so that the next command starts an agent with the new
+ones. An agent that runs as a service (`rbw ssh-agent install`) takes them
+from the service manager: set them with `systemctl --user set-environment`
+(and in `~/.config/environment.d` for the next login) or `launchctl setenv`,
+then run `rbw stop-agent`.
+
+The agent connects to the server's change notifications without a proxy.
+Where the server can only be reached through one, changes made in other
+clients arrive at the next sync, every `sync_interval` seconds, or with
+`rbw sync`.
 
 ## Client certificates
 

@@ -35,8 +35,8 @@ describes the commands, the JSON they print and the error codes. In short:
 * `RBW_UNLOCK=device` unlocks a locked vault with an approval from another
   device, see [[Usage|Usage#unlocking-with-another-device]].
 * `rbw status --json` says whether the account is logged in and unlocked,
-  and when the vault last synced. `rbw profiles --json --status` says it for
-  every profile.
+  when the vault last synced, and why the last sync failed (`syncError`).
+  `rbw profiles --json --status` says it for every profile.
 * `rbw item` reads and saves entries as JSON in Bitwarden's item format, by
   id. `rbw folder list` and `create`, `rbw organization list` and
   `rbw collection list` do the same for folders, organizations and

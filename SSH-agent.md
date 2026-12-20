@@ -90,6 +90,34 @@ ssh-add -l   # lists the keys in your vault
 Put the `export` line in your shell's startup file. When the vault is locked,
 the first signature asks for the master password.
 
+## Keys
+
+The agent serves the vault's SSH key entries: Ed25519, ECDSA (P-256, P-384,
+P-521) and RSA keys. With RSA keys it signs with `rsa-sha2-256` or
+`rsa-sha2-512`, not with the old SHA-1 `ssh-rsa`, which only servers older
+than OpenSSH 7.2 ask for. Security keys (`sk-ssh-ed25519@openssh.com`,
+`sk-ecdsa-sha2-nistp256@openssh.com`) are left out, since they sign on
+their authenticator: `ssh` uses them from their key file. Archived entries
+are left out too.
+
+### Choosing the key for a host
+
+`ssh` offers a server every key the agent has, in turn, and a server closes
+the connection after a few that it doesn't know (`Too many authentication
+failures`). With many keys in the vault, say which one a host gets: save the
+public key in a file, and name it in `~/.ssh/config`. The private key stays
+in the vault.
+
+```sh
+rbw get 'work key' --field public_key > ~/.ssh/work.pub
+```
+
+```
+Host git.example.com
+    IdentityFile ~/.ssh/work.pub
+    IdentitiesOnly yes
+```
+
 ## Approving SSH signatures
 
 The SSH agent can ask before every signature, so a program that reaches the

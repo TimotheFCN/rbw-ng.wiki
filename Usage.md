@@ -12,7 +12,9 @@ purge`.
 
 `rbw unlocked` exits with status 0 when the database is unlocked, which helps
 in scripts. `rbw status` prints `unauthenticated`, `locked` or `unlocked`,
-and `rbw status --json` also says when the vault last synced.
+and `rbw status --json` also says when the vault last synced. When the last
+sync failed, `rbw status` says why on stderr, and the JSON has it as
+`syncError`.
 
 The agent syncs every `sync_interval` seconds, and right away when the server
 sends a change notification. `rbw sync` syncs now.
@@ -79,6 +81,15 @@ entries with that website. `--folder` limits the lookup to one folder,
 [below](#organizations-and-collections)), and `--ignorecase` ignores case in
 the name.
 
+A name finds the entry with exactly that name, and otherwise the one whose
+name contains it. When several entries match, `rbw` lists them and does
+nothing: add the username or `--folder`, or give the entry's id. It never
+picks an entry with a longer name while the entries with the exact name are
+ambiguous. Archived entries are found by their id only.
+
+When a value that the command prints can't be decrypted, the command fails
+instead of printing an empty line.
+
 `--field` reads the built-in fields (`username`, `password`, `totp`, `notes`,
 `uris` and the fields of cards and identities) and custom fields. For an SSH
 key entry, `--field` reads the public key, private key or fingerprint.
@@ -119,6 +130,8 @@ codes.
 rbw ls
 rbw ls --fields name,user,folder
 rbw search mail --fields id,name,user
+rbw ls --has-totp               # the logins with an authenticator key
+rbw ls --archived               # the archived entries
 ```
 
 `--fields` takes `id`, `name`, `user`, `folder`, `org` and `collection`, and
@@ -126,6 +139,9 @@ for `rbw ls` also `type`. Both take `--raw` for JSON output. `rbw search`
 matches the term, ignoring case, against names, usernames, URIs, notes and
 custom field values. `--folder`, `--org` and `--collection` limit it to one
 folder, organization or collection.
+
+Both leave archived entries out, as the official clients do; `--archived`
+lists them instead. `--has-totp` keeps the logins that `rbw code` works for.
 
 ## Organizations and collections
 
@@ -220,4 +236,15 @@ generate them with `rbw gen-completions <shell>`, for example:
 
 ```sh
 rbw gen-completions zsh > ~/.zfunc/_rbw
+```
+
+## Man pages
+
+The packages and the release archives come with man pages: `man rbw`, a page
+for each command (`man rbw-get`, `man rbw-item-get`) and `man rbw-agent`.
+They say what `--help` says. After `cargo install` or `cargo binstall`, write
+them where `man` finds them:
+
+```sh
+rbw gen-man ~/.cargo/share/man/man1
 ```
