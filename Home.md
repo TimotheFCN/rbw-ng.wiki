@@ -14,14 +14,15 @@ seconds of inactivity.
 * [[Installation]]: packages, prebuilt archives, building from source,
   security key support, upgrading, and switching from `rbw`.
 * [[Usage]]: unlocking, also from another device, reading entries,
-  searching, organizations and collections, TOTP codes, generating
-  passwords.
+  searching, attachments, organizations and collections, TOTP codes,
+  generating passwords.
 * [[Adding and editing entries|Adding-and-editing-entries]], also in an
   organization's collections.
 * [[Configuration]]: every option, the config file and profiles.
 * [[Servers and login|Servers-and-login]]: bitwarden.com, self-hosted
   servers, SSO, two-factor authentication with security keys, Bitwarden's
-  newer account encryption, client certificates and extra HTTP headers.
+  newer account encryption, proxies, client certificates and extra HTTP
+  headers.
 * [[SSH agent|SSH-agent]]: serving SSH keys from the vault, approving
   signatures, and unlocking for SSH from another device.
 * [[Touch ID|Touch-ID]]: unlocking with Touch ID on macOS.

@@ -126,6 +126,32 @@ With `RBW_NONINTERACTIVE` set, these commands print nothing and fail with the
 error code `reprompt_required` instead of asking (see
 [docs/scripting.md](https://github.com/TimotheFCN/rbw-ng/blob/main/docs/scripting.md#entries-that-ask-for-the-master-password-again)).
 
+## Attachments
+
+```sh
+rbw attachment list github
+rbw attachment get github --name codes.pdf --output codes.pdf
+rbw attachment add github --file codes.pdf
+rbw attachment remove github --name codes.pdf
+```
+
+These find the entry as `rbw get` does, with the same options. `--name` takes
+the attachment's name or, when several share it, its id.
+
+A download is written once the whole file has arrived and is checked. A file
+that is already there isn't replaced without `--force`, and `--stdout` writes
+to stdout instead of a file. Attachments of an entry that asks for the master
+password again ask for it too. An old attachment without a key of its own has
+to be upgraded in the web vault first ("Fix encryption").
+
+Adding an attachment never replaces another of the same name. Removing one is
+final: attachments don't go to the trash.
+
+On bitwarden.com, attachments need a premium account.
+
+Programs use `rbw item attachment`, which takes ids: see
+[docs/scripting.md](https://github.com/TimotheFCN/rbw-ng/blob/main/docs/scripting.md#attachments).
+
 ## TOTP codes
 
 ```sh
@@ -204,7 +230,10 @@ for another field. When a value on the screen lost characters this way,
 something else.
 
 Output to a pipe or a file, `--raw`, `--clipboard` and `rbw item`'s JSON keep
-the exact bytes.
+the exact bytes, with one exception: where each line is an entry or a value,
+as in `rbw list`, `rbw search`, `rbw history` and `rbw get --field uris`, a
+line break or a tab inside a field is `?` in a pipe too, so that a name can't
+pass for another entry. JSON has the exact text.
 
 ## Generating passwords
 

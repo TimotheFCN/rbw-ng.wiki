@@ -123,10 +123,29 @@ types it doesn't know.
 
 ## Proxies
 
-`rbw` sends its requests through the HTTP proxy that `HTTPS_PROXY` (for an
-`https` server), `HTTP_PROXY` (for an `http` server) or `ALL_PROXY` names,
-except to the hosts that `NO_PROXY` lists. A SOCKS proxy (`socks5://`) isn't
-supported, and makes every request fail.
+`rbw` sends its requests, and the agent listens for the server's change
+notifications, through the proxy that `HTTPS_PROXY` (for an `https` server),
+`HTTP_PROXY` (for an `http` server) or `ALL_PROXY` names, except to the hosts
+that `NO_PROXY` lists. List a server on your own network there if the proxy
+can't reach it.
+
+```sh
+export HTTPS_PROXY=http://proxy.example.com:3128
+export HTTPS_PROXY=socks5h://user:password@proxy.example.com:1080
+```
+
+* `http://` and `https://` name an HTTP proxy, as does an address without a
+  scheme.
+* `socks5h://` names a SOCKS5 proxy that also looks up the server's name.
+  With `socks5://`, `rbw` looks it up.
+* `socks4a://` and `socks4://` are the same two for a SOCKS4 proxy.
+* `socks://`, which GNOME sets, means `socks4://`, as for curl. If the proxy
+  only speaks SOCKS5, use `socks5h://`.
+
+When a variable names a proxy that `rbw` can't use, requests fail with an
+error that names the variable. Before 1.23.0, `rbw` ignored such a value and
+connected directly, SOCKS5 proxies made every request fail, and the
+notifications went around the proxy.
 
 The agent keeps the variables it started with. After changing them, run
 `rbw stop-agent`, so that the next command starts an agent with the new
@@ -135,10 +154,9 @@ from the service manager: set them with `systemctl --user set-environment`
 (and in `~/.config/environment.d` for the next login) or `launchctl setenv`,
 then run `rbw stop-agent`.
 
-The agent connects to the server's change notifications without a proxy.
-Where the server can only be reached through one, changes made in other
-clients arrive at the next sync, every `sync_interval` seconds, or with
-`rbw sync`.
+An HTTP proxy has to allow a tunnel (`CONNECT`) for the notifications. Where
+they can't get through, changes made in other clients arrive at the next
+sync, every `sync_interval` seconds, or with `rbw sync`.
 
 ## Client certificates
 
@@ -174,8 +192,10 @@ In the config file they are an object of names and values:
 }
 ```
 
-With extra headers set, `rbw` follows HTTP redirects only within the same
-host, because a redirect to another host would receive the headers too.
+With extra headers or a client certificate set, `rbw` follows HTTP redirects
+only within the same scheme, host and port, or from `http` to `https` on the
+same host at the usual ports, because another server would receive them too.
+If your server redirects elsewhere, set `base_url` to the final address.
 
 Header names are case-insensitive, so setting a header again under another
 spelling replaces it. Headers that `rbw` sets itself or that belong to the
